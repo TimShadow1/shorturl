@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сокращатель ссылок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        
+        p {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            border-color: #6e8efb;
+            outline: none;
+        }
+        
+        button {
+            background: linear-gradient(to right, #6e8efb, #a777e3);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .result h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        #short-url {
+            color: #6e8efb;
+            font-weight: 600;
+            word-break: break-all;
+            margin-bottom: 15px;
+        }
+        
+        #copy-btn {
+            background: #28a745;
+            width: auto;
+            margin: 0 auto;
+        }
+        
+        .history {
+            margin-top: 30px;
+            text-align: left;
+        }
+        
+        .history h3 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .original-url {
+            color: #666;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 60%;
+        }
+        
+        .short-url {
+            color: #6e8efb;
+            font-weight: 500;
+        }
+        
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: #888;
+            font-size: 14px;
+        }
+        
+        .loader {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #6e8efb;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 10px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Сокращатель ссылок</h1>
+        <p>Введите длинную ссылку ниже, чтобы получить короткую версию</p>
+        
+        <div class="input-group">
+            <label for="original-url">Ваша ссылка:</label>
+            <input type="url" id="original-url" placeholder="https://example.com/very-long-url" required>
+        </div>
+        
+        <button id="shorten-btn">
+            <span id="btn-text">Сократить ссылку</span>
+            <div class="loader" id="loader"></div>
+        </button>
+        
+        <div class="result" id="result">
+            <h3>Ваша короткая ссылка:</h3>
+            <div id="short-url"></div>
+            <button id="copy-btn">Скопировать</button>
+        </div>
+        
+        <div class="history">
+            <h3>История сокращений</h3>
+            <div id="history-list"></div>
+        </div>
+        
+        <div class="footer">
+            <p>Сервис сокращения ссылок | Ваш домен</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const shortenBtn = document.getElementById('shorten-btn');
+            const originalUrlInput = document.getElementById('original-url');
+            const resultDiv = document.getElementById('result');
+            const shortUrlDiv = document.getElementById('short-url');
+            const copyBtn = document.getElementById('copy-btn');
+            const historyList = document.getElementById('history-list');
+            const loader = document.getElementById('loader');
+            const btnText = document.getElementById('btn-text');
+            
+            // Получаем текущий домен сайта
+            const currentDomain = window.location.origin;
+            
+            // Загружаем историю из localStorage
+            loadHistory();
+            
+            shortenBtn.addEventListener('click', function() {
+                const originalUrl = originalUrlInput.value.trim();
+                
+                if (!originalUrl) {
+                    alert('Пожалуйста, введите ссылку');
+                    return;
+                }
+                
+                // Проверяем, что ссылка валидная
+                if (!isValidUrl(originalUrl)) {
+                    alert('Пожалуйста, введите корректную ссылку (начинается с http:// или https://)');
+                    return;
+                }
+                
+                // Показываем загрузку
+                showLoading(true);
+                
+                // Имитируем запрос к серверу (в реальности здесь будет fetch к вашему API)
+                setTimeout(() => {
+                    // Генерируем короткую ссылку на основе текущего домена
+                    const shortCode = generateShortCode();
+                    const shortUrl = `${currentDomain}/${shortCode}`;
+                    
+                    // Показываем результат
+                    shortUrlDiv.textContent = shortUrl;
+                    shortUrlDiv.setAttribute('data-short-code', shortCode);
+                    resultDiv.style.display = 'block';
+                    
+                    // Сохраняем в историю и localStorage
+                    saveToHistory(originalUrl, shortUrl, shortCode);
+                    
+                    // Скрываем загрузку
+                    showLoading(false);
+                }, 1000);
+            });
+            
+            copyBtn.addEventListener('click', function() {
+                const shortUrl = shortUrlDiv.textContent;
+                
+                // Копируем в буфер обмена
+                navigator.clipboard.writeText(shortUrl)
+                    .then(() => {
+                        // Меняем текст кнопки на короткое время
+                        const originalText = copyBtn.textContent;
+                        copyBtn.textContent = 'Скопировано!';
+                        copyBtn.style.background = '#28a745';
+                        
+                        setTimeout(() => {
+                            copyBtn.textContent = originalText;
+                            copyBtn.style.background = '#28a745';
+                        }, 2000);
+                    })
+                    .catch(err => {
+                        console.error('Ошибка копирования: ', err);
+                        alert('Не удалось скопировать ссылку');
+                    });
+            });
+            
+            function generateShortCode() {
+                // Генерируем случайный код для ссылки
+                const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+                let result = '';
+                for (let i = 0; i < 6; i++) {
+                    result += characters.charAt(Math.floor(Math.random() * characters.length));
+                }
+                return result;
+            }
+            
+            function isValidUrl(string) {
+                try {
+                    new URL(string);
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+            
+            function showLoading(show) {
+                if (show) {
+                    btnText.style.display = 'none';
+                    loader.style.display = 'block';
+                    shortenBtn.disabled = true;
+                } else {
+                    btnText.style.display = 'block';
+                    loader.style.display = 'none';
+                    shortenBtn.disabled = false;
+                }
+            }
+            
+            function saveToHistory(originalUrl, shortUrl, shortCode) {
+                // Получаем текущую историю
+                let history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+                
+                // Добавляем новую запись
+                history.unshift({
+                    original: originalUrl,
+                    short: shortUrl,
+                    code: shortCode,
+                    date: new Date().toLocaleString()
+                });
+                
+                // Сохраняем только последние 10 записей
+                if (history.length > 10) {
+                    history = history.slice(0, 10);
+                }
+                
+                // Сохраняем в localStorage
+                localStorage.setItem('urlHistory', JSON.stringify(history));
+                
+                // Обновляем отображение истории
+                loadHistory();
+            }
+            
+            function loadHistory() {
+                const history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+                historyList.innerHTML = '';
+                
+                if (history.length === 0) {
+                    historyList.innerHTML = '<p style="color: #888; text-align: center;">История пуста</p>';
+                    return;
+                }
+                
+                history.forEach((item, index) => {
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'history-item';
+                    
+                    historyItem.innerHTML = `
+                        <div class="original-url" title="${item.original}">${item.original}</div>
+                        <div>
+                            <span class="short-url">${item.short}</span>
+                            <button class="delete-btn" data-index="${index}">×</button>
+                        </div>
+                    `;
+                    
+                    historyList.appendChild(historyItem);
+                });
+                
+                // Добавляем обработчики для кнопок удаления
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = parseInt(this.getAttribute('data-index'));
+                        deleteFromHistory(index);
+                    });
+                });
+            }
+            
+            function deleteFromHistory(index) {
+                let history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+                history.splice(index, 1);
+                localStorage.setItem('urlHistory', JSON.stringify(history));
+                loadHistory();
+            }
+            
+            // Обработка коротких ссылок (редирект)
+            function handleShortUrlRedirect() {
+                const path = window.location.pathname.substring(1); // Убираем первый слеш
+                
+                if (path && path.length === 6) { // Проверяем, что это 6-символьный код
+                    const history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+                    const item = history.find(item => item.code === path);
+                    
+                    if (item) {
+                        // Перенаправляем на оригинальную ссылку
+                        window.location.href = item.original;
+                    } else {
+                        // Если ссылка не найдена, показываем ошибку
+                        document.body.innerHTML = `
+                            <div class="container">
+                                <h1>Ссылка не найдена</h1>
+                                <p>Короткая ссылка не существует или была удалена</p>
+                                <button onclick="window.location.href = '/'">Вернуться на главную</button>
+                            </div>
+                        `;
+                    }
+                }
+            }
+            
+            // Проверяем, не пытается ли пользователь перейти по короткой ссылке
+            handleShortUrlRedirect();
+        });
+    </script>
+</body>
+</html>
